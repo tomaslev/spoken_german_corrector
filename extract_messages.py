@@ -36,3 +36,28 @@ print("Voice-mode conversations:", len(voice_conversations))
 
 for conversation in voice_conversations[:10]:
     print(conversation["created_at"][:10], conversation["name"])
+
+def get_message_text(message):
+    texts = []
+    for block in message["content"]:
+        if block["type"] == "text":
+            texts.append(block["text"])
+    return "/n".join(texts)
+
+my_messages = []
+
+for conversation in voice_conversations:
+    for message in conversation["chat_messages"]:
+        if message["sender"] != "human":
+            continue
+        text = get_message_text(message).strip()
+        if not text:
+            continue
+        my_messages.append({
+            "conversation_id": conversation["uuid"],
+            "message_id": message["uuid"],
+            "created_at": message["created_at"],
+            "text": text,
+        })
+
+print("My messages in voice chats:", len(my_messages))
