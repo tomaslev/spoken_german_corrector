@@ -33,3 +33,6 @@ for conversation in conversations:
         voice_conversations.append(conversation)
 
 print("Voice-mode conversations:", len(voice_conversations))
+
+for conversation in voice_conversations[:10]:
+    print(conversation["created_at"][:10], conversation["name"])
