@@ -1,4 +1,6 @@
 import json
+from collections import Counter
+from language_detector import detect_language
 
 with open ("data/conversations.json", encoding="utf-8") as f:
     conversations = json.load(f)
@@ -61,3 +63,15 @@ for conversation in voice_conversations:
         })
 
 print("My messages in voice chats:", len(my_messages))
+
+lengths = [len(m["text"].split()) for m in my_messages]
+print("shortest:", min(lengths), "words")
+print("longest:", max(lengths), "words")
+print("average:", round(sum(lengths)/len(lengths)), "words")
+
+for m in my_messages:
+    label, share = detect_language(m["text"])
+    m["language"] = label
+    m["german_share"] = round(share, 2)
+
+print(Counter(m["language"] for m in my_messages))
