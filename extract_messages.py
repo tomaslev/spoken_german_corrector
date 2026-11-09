@@ -89,3 +89,13 @@ save_jsonl(my_messages, "data/all_messages_labeled.jsonl")
 save_jsonl(german_messages, "data/german_spoken_messages.jsonl") 
 
 print("saved", len(my_messages), "labeled messages and", len(german_messages), "German messages")
+
+sample = [
+    m for m in german_messages
+    if not m["voice_turn"]
+][:10]
+
+for m in sample:
+    print(m["message_id"], m["spoken_signals"])
+    print(m["text"][:300])
+    print("---")
