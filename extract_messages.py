@@ -1,68 +1,59 @@
 import json
 from collections import Counter
 from language_detector import detect_language
+from spoken_detector import spoken_signals, is_spoken
 
 with open ("data/conversations.json", encoding="utf-8") as f:
     conversations = json.load(f)
 
 print("Converstations:", len(conversations))
 
-first = conversations[0]
-print("Conversation keys:", list(first.keys()))
+def has_voice_marker(message):
+    for block in message["content"]:
+        if "voice_spoken_chars" in block:
+            return True
+        return False
 
-messages = first["chat_messages"]
-print("Messages in first conversation:", len(messages))
-
-first_message = messages[0]
-print("Message keys:", list(first_message.keys()))
-print("Sender:", first_message["sender"])
-print("Text length:", len(first_message["text"]))
-
-first_block = first_message["content"][0]
-print ("Block keys:", list(first_block.keys()))
-
-def is_voice_conversation(conversation):
+def get_replies(conversation):
+    replies = {}
     for message in conversation["chat_messages"]:
-        for block in message["content"]:
-            if "voice_spoken_chars" in block:
-                return True
-    return False
-
-voice_conversations = []
-
-for conversation in conversations:
-    if is_voice_conversation(conversation):
-        voice_conversations.append(conversation)
-
-print("Voice-mode conversations:", len(voice_conversations))
-
-for conversation in voice_conversations[:10]:
-    print(conversation["created_at"][:10], conversation["name"])
+        parent_id = message["parent_message_uuid"]
+        replies.setdefault(parent_id, []).append(message)
+    return replies
 
 def get_message_text(message):
     texts = []
     for block in message["content"]:
         if block["type"] == "text":
             texts.append(block["text"])
-    return "/n".join(texts)
+    return "\n".join(texts)
 
 my_messages = []
 
-for conversation in voice_conversations:
+for conversation in conversations:
+    replies = get_replies(conversation)
     for message in conversation["chat_messages"]:
         if message["sender"] != "human":
             continue
         text = get_message_text(message).strip()
         if not text:
             continue
+
+        voice_turn = False
+        for reply in replies.get(message["uuid"], []):
+            if has_voice_marker(reply):
+                voice_turn = True
+
         my_messages.append({
             "conversation_id": conversation["uuid"],
             "message_id": message["uuid"],
             "created_at": message["created_at"],
+            "voice_turn": voice_turn,
             "text": text,
         })
 
-print("My messages in voice chats:", len(my_messages))
+print("My messages:", len(my_messages))
+print("Certain voice turns:", sum(m["voice_turn"] for m in my_messages))
 
 lengths = [len(m["text"].split()) for m in my_messages]
 print("shortest:", min(lengths), "words")
@@ -73,5 +64,28 @@ for m in my_messages:
     label, share = detect_language(m["text"])
     m["language"] = label
     m["german_share"] = round(share, 2)
+    m["spoken_signals"] = spoken_signals(m["text"])
+    m["is_spoken"] = is_spoken(m["text"])
 
 print(Counter(m["language"] for m in my_messages))
+
+voice_turns = [m for m in my_messages if m["voice_turn"] and m["language"] != "short"]
+caught = sum(m["is_spoken"] for m in voice_turns)
+print(f"rules catches {caught} of {len(voice_turns)} certain voice turns")
+
+print(Counter(s for m in my_messages for s in m["spoken_signals"]))
+
+def save_jsonl(records, path):
+    with open(path, "w", encoding="utf-8") as f:
+        for record in records:
+            f.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+german_messages = [
+    m for m in my_messages
+    if m["language"] == "de" and m["is_spoken"]
+    ]
+
+save_jsonl(my_messages, "data/all_messages_labeled.jsonl")
+save_jsonl(german_messages, "data/german_spoken_messages.jsonl") 
+
+print("saved", len(my_messages), "labeled messages and", len(german_messages), "German messages")
