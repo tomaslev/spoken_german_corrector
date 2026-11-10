@@ -10,3 +10,4 @@ Status: early, step 1 (data extraction).
 - 2026-11-06: Dictated = my messages from voice-mode conversations. The export doesn't mark dictation on my messages, but Claude's replies in voice mode carry a `voice_spoken_chars` field. 51 conversations; I checked the titles by hand and I identify most of them as voice chats. 
 - 2026-11-07: The threshold for defining a section of text as german is 0.8: 80% of words in a section are german words.
 - 2026-11-09: Spoken = filler words, repeated word or ellipsis, and no line breaks. Tested against 102 certain voice turns: catches 86%.
+- 2026-11-10: for API calls, model choice is Haiku 5.5 for cost reasons. max_tokens currently set to 4000. 1024 was not enough due to output tokens spent on thinking
