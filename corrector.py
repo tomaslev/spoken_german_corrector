@@ -77,6 +77,13 @@ If there are no mistakes, return an empty list."""
 
 MODEL = "claude-haiku-5-5"
 
+def get_response_text(response):
+    for block in response.content:
+        parts = []
+        if block.type == "text":
+            parts.append(block.text)
+    return "\n\n".join(parts)
+
 def analyze_message(client, text):
     response = client.messages.create(
         model=MODEL,
@@ -87,3 +94,14 @@ def analyze_message(client, text):
     )
     result_text = get_response_text(response)
     return json.loads(result_text), response
+
+if __name__ == "__main__":
+    from dotenv import load_dotenv
+    import anthropic
+
+    load_dotenv()
+    client = anthropic.Anthropic()
+    test_text = "Kannst du bitte das ganze Geschichte stichwortartig zusammenfassen?"
+    result, response = analyze_message(client, test_text)
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+    print("stop reason:", response.stop_reason)
