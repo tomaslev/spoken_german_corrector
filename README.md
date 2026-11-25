@@ -15,3 +15,4 @@ Status: early, step 1 (data extraction).
     Estimated input tokens per message: 1600
     Estimated output tokens per message: 930
     Cost of 20 messages: ?
+- 2026-11-25: Transcription errors are scored separately from my own mistakes; the goal is that they're never reported as mine.
