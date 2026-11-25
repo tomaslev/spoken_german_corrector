@@ -11,3 +11,7 @@ Status: early, step 1 (data extraction).
 - 2026-11-07: The threshold for defining a section of text as german is 0.8: 80% of words in a section are german words.
 - 2026-11-09: Spoken = filler words, repeated word or ellipsis, and no line breaks. Tested against 102 certain voice turns: catches 86%.
 - 2026-11-10: for API calls, model choice is Haiku 5.5 for cost reasons. max_tokens currently set to 4000. 1024 was not enough due to output tokens spent on thinking
+- 2026-11-25: Baseline token amount and cost for evaluating a set of 20 messsages:
+    Estimated input tokens per message: 1600
+    Estimated output tokens per message: 930
+    Cost of 20 messages: ?
