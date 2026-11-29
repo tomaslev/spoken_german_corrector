@@ -37,3 +37,26 @@ FUNCTION_WORDS = {
 }
 
 
+def words(text):
+    tokens = re.findall(r"[\wäöüß]+", text.lower())
+    return [t for t in tokens if t not in FILLERS]
+
+
+def contains(text_a, text_b):
+    a, b = " ".join(words(text_a)), " ".join(words(text_b))
+    return bool(a) and bool(b) and (a in b or b in a)
+
+
+def shares_content_word(text_a, text_b):
+    shared = set(words(text_a)) & set(words(text_b))
+    return len(shared - FUNCTION_WORDS) > 0
+
+
+def find_match(label_text, model_mistakes):
+    for mistake in model_mistakes:
+        if contains(label_text, mistake["original"]):
+            return mistake
+    for mistake in model_mistakes:
+        if shares_content_word(label_text, mistake["original"]):
+            return mistake
+    return None
