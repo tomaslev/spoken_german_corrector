@@ -77,7 +77,6 @@ misses_mine = []
 transcription_outcomes = Counter()
 matched_uncertain = 0
 extras = []
-extras = []
 
 for message_id in sorted(labelled_ids - failed):
     label_rows = [
@@ -109,3 +108,38 @@ for message_id in sorted(labelled_ids - failed):
     for mistake in model_mistakes:
         if id(mistake) not in matched_ids:
             extras.append({"message_id": message_id, **mistake})
+
+total_mine = len(hits_mine) + len(misses_mine)
+
+print()
+print(f"=== {RUN_NAME} ===")
+print(f"Recall (my mistakes): {len(hits_mine)} of {total_mine} = {len(hits_mine) / total_mine:.0%}")
+
+for field in ["category", "source", "severity"]:
+    agree = sum(1 for label, mistake in hits_mine if label[field] == mistake[field])
+    print(f"  {field} agreement on hits: {agree} of {len(hits_mine)}")
+
+print("Transcription errors:", dict(transcription_outcomes))
+print("Findings matching an uncertain label:", matched_uncertain)
+print("Extras", len(extras), dict(Counter(e["source"] for e in extras)))
+
+print()
+print("Misses:")
+for label in misses_mine:
+    print(f"  [{label['category']}] {label['original']}  ->  {label['correction']}")
+
+print()
+print("Category disagreements:")
+for label, mistake in hits_mine:
+    if label["category"] != mistake["category"]:
+        print(f"  {label['original']}: mine = {label['category']}, model = {mistake['category']}")
+
+with open(EXTRAS_PATH, "w", encoding="utf-8", newline="") as f:
+    fields = ["message_id", "original", "correction", "category", "source", "severity", "explanation", "verdict"]
+    writer = csv.DictWriter(f, fieldnames=fields)
+    writer.writeheader()
+    for extra in extras:
+        writer.writerow({**extra, "verdict": ""})
+
+print()
+print("Extras saved to", EXTRAS_PATH)
