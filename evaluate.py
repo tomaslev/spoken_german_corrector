@@ -2,11 +2,18 @@ import csv
 import json
 import re
 from collections import Counter
+from datetime import date
+from pathlib import Path
 
 RUN_NAME = "run_001"
 LABELS_PATH = "data/eval_labels.csv"
 RESULTS_PATH = f"data/results/{RUN_NAME}.jsonl"
 EXTRAS_PATH = f"data/results/{RUN_NAME}_extras.csv"
+REPORT_PATH = f"data/results/{RUN_NAME}_report.txt"  
+SUMMARY_PATH = Path("eval_summary.csv")
+
+
+# ---------- Loading ----------
 
 def load_labels(path):
     with open(path, encoding="utf-8") as f:
@@ -21,8 +28,10 @@ def load_results(path):
             results[record["message_id"]] = record
     return results
 
+
 def is_certain(row):
     return row["sure"] == "yes" and row["source"] != "unsure"
+
 
 FILLERS = {"äh", "ähm", "ähh", "hm", "um", "uh", "erm", "ehm", "mhm"}
 
@@ -36,6 +45,19 @@ FUNCTION_WORDS = {
     "so", "auch", "dann", "also", "ja", "nicht", "noch", "sehr", "hier", "da",
 }
 
+
+# ---------- Report helper ----------
+
+report_lines = []
+
+
+def report(*parts):
+    line = " ".join(str(p) for p in parts)
+    print(line)
+    report_lines.append(line)
+
+
+# ---------- Matching ----------
 
 def words(text):
     tokens = re.findall(r"[\wäöüß]+", text.lower())
@@ -62,15 +84,17 @@ def find_match(label_text, model_mistakes):
     return None
 
 
+# ---------- Scoring ----------
+
 labels = load_labels(LABELS_PATH)
 results = load_results(RESULTS_PATH)
 
 labelled_ids = {row["message_id"] for row in labels}
 failed = {mid for mid, rec in results.items() if "error" in rec }
 
-print("Label rows:", len(labels))
-print("Messages labelled:", len(labelled_ids), "| results:", len(results), "| failed:", len(failed))
-print("Labelled but no result:", labelled_ids - set(results))
+report("Label rows:", len(labels))
+report("Messages labelled:", len(labelled_ids), "| results:", len(results), "| failed:", len(failed))
+report("Labelled but no result:", labelled_ids - set(results))
 
 hits_mine = []
 misses_mine = []
@@ -109,30 +133,37 @@ for message_id in sorted(labelled_ids - failed):
         if id(mistake) not in matched_ids:
             extras.append({"message_id": message_id, **mistake})
 
-total_mine = len(hits_mine) + len(misses_mine)
 
-print()
-print(f"=== {RUN_NAME} ===")
-print(f"Recall (my mistakes): {len(hits_mine)} of {total_mine} = {len(hits_mine) / total_mine:.0%}")
+# ---------- Report ----------
+
+total_mine = len(hits_mine) + len(misses_mine)
+category_agree = sum(1 for label, mistake in hits_mine if label["category"] == mistake["category"])  
+
+report()                                                                                   
+report(f"=== {RUN_NAME} ===")                                                              
+report(f"Recall (my mistakes): {len(hits_mine)} of {total_mine} = {len(hits_mine) / total_mine:.0%}")  
 
 for field in ["category", "source", "severity"]:
     agree = sum(1 for label, mistake in hits_mine if label[field] == mistake[field])
-    print(f"  {field} agreement on hits: {agree} of {len(hits_mine)}")
+    report(f"  {field} agreement on hits: {agree} of {len(hits_mine)}")                    
 
-print("Transcription errors:", dict(transcription_outcomes))
-print("Findings matching an uncertain label:", matched_uncertain)
-print("Extras", len(extras), dict(Counter(e["source"] for e in extras)))
+report("Transcription errors:", dict(transcription_outcomes))                              
+report("Findings matching an uncertain label:", matched_uncertain)                         
+report("Extras:", len(extras), dict(Counter(e["source"] for e in extras)))                 
 
-print()
-print("Misses:")
+report()                                                                                   
+report("Misses:")                                                                          
 for label in misses_mine:
-    print(f"  [{label['category']}] {label['original']}  ->  {label['correction']}")
+    report(f"  [{label['category']}] {label['original']}  ->  {label['correction']}")     
 
-print()
-print("Category disagreements:")
+report()                                                                                   
+report("Category disagreements:")                                                          
 for label, mistake in hits_mine:
     if label["category"] != mistake["category"]:
-        print(f"  {label['original']}: mine = {label['category']}, model = {mistake['category']}")
+        report(f"  {label['original']}: mine = {label['category']}, model = {mistake['category']}")  
+
+
+# ---------- Save extras ----------
 
 with open(EXTRAS_PATH, "w", encoding="utf-8", newline="") as f:
     fields = ["message_id", "original", "correction", "category", "source", "severity", "explanation", "verdict"]
@@ -141,5 +172,39 @@ with open(EXTRAS_PATH, "w", encoding="utf-8", newline="") as f:
     for extra in extras:
         writer.writerow({**extra, "verdict": ""})
 
-print()
-print("Extras saved to", EXTRAS_PATH)
+report()
+report("Extras saved to", EXTRAS_PATH)
+
+# ---------- Save report ----------                 # NEW (whole section)
+
+with open(REPORT_PATH, "w", encoding="utf-8") as f:
+    f.write("\n".join(report_lines) + "\n")
+
+print("Report saved to", REPORT_PATH)
+
+
+
+# ---------- Append to summary ----------  
+
+summary = {
+    "run": RUN_NAME,
+    "date": date.today().isoformat(),
+    "model": next(iter(results.values()))["model"],
+    "recall": round(len(hits_mine) / total_mine, 3),
+    "hits": len(hits_mine),
+    "labelled": total_mine,
+    "category_agreement": category_agree,
+    "transcription_as_mine": transcription_outcomes["flagged as mine"],
+    "extras": len(extras),
+    "extras_mine": sum(1 for e in extras if e["source"] == "mine"),
+    "notes": "",
+}
+
+write_header = not SUMMARY_PATH.exists()
+with open(SUMMARY_PATH, "a", encoding="utf-8", newline="") as f:
+    writer = csv.DictWriter(f, fieldnames=list(summary))
+    if write_header:
+        writer.writeheader()
+    writer.writerow(summary)
+
+print("Summary row added to", SUMMARY_PATH)

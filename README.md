@@ -16,3 +16,9 @@ Status: early, step 1 (data extraction).
     Estimated output tokens per message: 930
     Cost of 20 messages: ?
 - 2026-11-25: Transcription errors are scored separately from my own mistakes; the goal is that they're never reported as mine.
+- 2026-12-15:
+    - Only certain labels are scored (sure = yes, source ≠ unsure).
+    - A hit = same mistake found (overlapping "original" text), regardless of category. Category, source and severity agreement are measured separately, on hits only.
+    - Matching: containment first, then a shared content word. One model finding may match several labels. Known limitation: overlapping labels can both match one finding.
+    - Every run saves a full report, an extras file for manual sorting, and a summary row in eval_summary.csv (numbers only, committed to the repo).
+    - run_001 baseline: recall 62% (24 of 39), category agreement 20 of 24, 1 transcription error reported as mine, 11 extras (8 as "mine", not yet sorted). Misses cluster in long messages and in articles, gender and case. Cost: about $0.01 for 20 messages. 
