@@ -8,7 +8,7 @@ import anthropic
 
 from corrector import analyze_message, MODEL
 
-RUN_NAME = "run_001"
+RUN_NAME = "run_001b"
 
 load_dotenv()
 client = anthropic.Anthropic()

@@ -5,7 +5,7 @@ from collections import Counter
 from datetime import date
 from pathlib import Path
 
-RUN_NAME = "run_001"
+RUN_NAME = "run_001b"
 LABELS_PATH = "data/eval_labels.csv"
 RESULTS_PATH = f"data/results/{RUN_NAME}.jsonl"
 EXTRAS_PATH = f"data/results/{RUN_NAME}_extras.csv"
