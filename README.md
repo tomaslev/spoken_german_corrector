@@ -2,7 +2,14 @@
 
 Finds and explains mistakes in spoken (dictated) German, and separates real grammar mistakes from speech-recognition errors.
 
-Status: early, step 1 (data extraction).
+Written German can already go through any AI checker. Spoken German is where learners get the least help.
+
+**Status:** working prototype, in progress. It extracts my dictated German messages, sends them to an LLM and returns each mistake with a correction, category, likely source and explanation. On a test set of 20 messages I labelled by hand, it finds 62% of the mistakes, with the same score on a repeat run.
+
+**Next:**
+1. Improve the prompt, focusing on the mistakes both runs missed. Most are in long messages and in articles, gender and case.
+2. Run it on all my dictated German messages.
+3. Summarise the patterns: which mistakes I make most often.
 
 ## Decisions
 
